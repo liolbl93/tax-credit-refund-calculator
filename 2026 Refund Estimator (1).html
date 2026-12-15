@@ -1,0 +1,457 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>2026 Refund Estimator</title>
+<meta name="claude:search" content="A bilingual English and Spanish tax refund estimator for tax year 2026 covering the federal Form 1040 and California Form 540. A preparer enters filing status, dependents, W-2 forms, Schedule C businesses, other income, deductions and credits, and sees the estimated federal and state refund or balance due update live with a line-by-line breakdown, or switch to a client quote card showing the refund after the prep fee. Clean white and green layout like a pharmacy label, with large result figures.">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Schibsted+Grotesk:wght@400;500;700;800&display=swap" rel="stylesheet">
+<style>
+/* VOICE: a preparer's desk tool, exact and calm, bilingual.
+   IDEA: a pharmacy label / prescription box — client inputs on one panel, the "dose" (refund) printed large on the other.
+   PICTURE: the live result card: federal + California refund figures, large, with the full line breakdown.
+   COLOUR and TYPE: white, emerald #00a86b fields, pale pink #ffd6e0 for amounts due, black ink; Schibsted Grotesk.
+   LAYOUT: emerald header strip, then a two-column box: form sections left, sticky result card right; stacks under 900px. */
+:root{color-scheme:light dark;--bg:light-dark(#ffffff,#04140d);--ink:light-dark(#0b0f0d,#e8f3ee);--mut:light-dark(#4a5a52,#9fb8ac);--em:#00a86b;--emd:light-dark(#00875a,#3fd39a);--pk:light-dark(#ffd6e0,#4a1f2b);--pki:light-dark(#8a1236,#ffb3c6);--line:light-dark(#d9e4de,#1d3a2d);--card:light-dark(#f4faf7,#0a2117);--in:light-dark(#ffffff,#071a12)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 "Schibsted Grotesk",system-ui,sans-serif;overflow-x:clip}
+h1,h2,h3{line-height:1.08;text-wrap:balance;margin:0}
+button,input,select{font:inherit;color:inherit}
+.scroll{overflow-x:auto}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+<script>new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').rows[0].cells[i]?.textContent||''}}).observe(document,{childList:true,subtree:true})</script>
+</head>
+<body>
+<style>
+.top{background:var(--em);color:#fff;padding:22px max(4vw,16px) 20px;display:flex;flex-wrap:wrap;gap:14px 24px;align-items:end;justify-content:space-between}
+.top h1{font-size:clamp(28px,4vw,44px);font-weight:800}
+.top p{margin:6px 0 0;font-size:15px;opacity:.95;max-width:62ch}
+.tools{display:flex;flex-wrap:wrap;gap:8px}
+.btn{min-height:44px;padding:0 16px;border-radius:10px;border:2px solid currentColor;background:transparent;font-weight:700;cursor:pointer}
+.btn:focus-visible,input:focus-visible,select:focus-visible,summary:focus-visible{outline:3px solid #ffb400;outline-offset:2px}
+.top .btn{color:#fff}.top .btn.on{background:#fff;color:#00754a;border-color:#fff}
+.seg{display:inline-flex;border:2px solid #fff;border-radius:10px;overflow:hidden}
+.seg .btn{border:0;border-radius:0}
+</style>
+<header class="top">
+  <div>
+    <h1 id="h1">2026 refund estimator · Federal + California</h1>
+    <p id="sub">Form 1040 and Form 540 estimate for W-2 and Schedule C clients, with 2026 brackets, OBBBA deductions and credits.</p>
+  </div>
+  <div class="tools">
+    <div class="seg" role="group" aria-label="Language"><button class="btn" id="lEN" type="button">English</button><button class="btn" id="lES" type="button">Español</button></div>
+    <button class="btn" id="bSample" type="button">Sample</button>
+    <button class="btn" id="bClear" type="button">New client</button>
+  </div>
+</header>
+
+<style>
+.wrap{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,400px);gap:28px;padding:24px max(4vw,16px) 40px;max-width:1320px;margin:0 auto;align-items:start}
+@media(max-width:900px){.wrap{grid-template-columns:minmax(0,1fr)}.res{order:-1}}
+details.sec{border:2px solid var(--line);border-radius:14px;margin:0 0 14px;background:var(--bg)}
+details.sec>summary{list-style:none;cursor:pointer;padding:14px 18px;font-weight:800;font-size:19px;display:flex;justify-content:space-between;gap:12px;align-items:center;min-height:52px}
+details.sec>summary::after{content:"+";font-size:24px;color:var(--emd)}details.sec[open]>summary::after{content:"–"}
+details.sec>summary::-webkit-details-marker{display:none}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(210px,1fr));gap:12px 16px;padding:0 18px 18px}
+.fld label{display:block;font-size:14px;font-weight:600;margin-bottom:4px}
+.fld small{display:block;font-size:13px;color:var(--mut);margin-top:3px;line-height:1.35}
+.fld input[type=text],.fld select,.rows input,.rows select{width:100%;min-height:44px;padding:8px 11px;border:1.5px solid var(--line);border-radius:9px;background:var(--in);font-size:16px}
+.fld input[inputmode]{text-align:right;font-variant-numeric:tabular-nums}
+.chk{display:flex;gap:10px;align-items:center;min-height:44px;font-size:15px;font-weight:600}
+.chk input{width:22px;height:22px;accent-color:var(--em)}
+.rows{padding:0 18px 12px}
+.rows table{border-collapse:collapse;width:100%;min-width:760px}
+.rows th{font-size:13px;text-align:left;font-weight:700;color:var(--mut);padding:4px 6px}
+.rows td{padding:4px 6px}.rows input[inputmode]{text-align:right}
+.add{margin:0 18px 18px;color:var(--emd)}
+.x{min-height:40px;min-width:40px;border:0;background:var(--pk);color:var(--pki);border-radius:8px;font-weight:800;cursor:pointer}
+.note{font-size:13px;color:var(--mut);padding:0 18px 14px;margin:0}
+</style>
+<main class="wrap">
+<form id="form" autocomplete="off" onsubmit="return false"></form>
+
+<style>
+.res{position:sticky;top:16px}
+@media(max-width:900px){.res{position:static}}
+.card{border:3px solid var(--ink);border-radius:16px;overflow:hidden;background:var(--bg)}
+.lab{display:flex;justify-content:space-between;gap:10px;padding:10px 16px;border-bottom:3px solid var(--ink);font-size:14px;font-weight:700}
+.big{display:grid;grid-template-columns:1fr 1fr}
+.big>div{padding:16px;border-bottom:3px solid var(--ink)}
+.big>div+div{border-left:3px solid var(--ink)}
+.big .k{font-size:14px;font-weight:700}
+.big .v{font-size:clamp(28px,3.4vw,40px);font-weight:800;line-height:1.05;font-variant-numeric:tabular-nums;white-space:nowrap}
+.big .s{font-size:13px;font-weight:700}
+.pos{background:var(--em);color:#fff}.neg{background:var(--pk);color:var(--pki)}
+.tot{display:flex;justify-content:space-between;align-items:baseline;padding:12px 16px;border-bottom:3px solid var(--ink);font-weight:800;font-size:18px}
+.tot b{font-size:26px;font-variant-numeric:tabular-nums}
+.bd{padding:6px 16px 12px}
+.bd h3{font-size:16px;margin:12px 0 4px}
+.bd table{width:100%;border-collapse:collapse;font-size:14px}
+.bd td{padding:4px 0;border-bottom:1px solid var(--line);vertical-align:top}
+.bd td:last-child{text-align:right;white-space:nowrap;font-variant-numeric:tabular-nums;padding-left:10px}
+.bd tr.sum td{font-weight:800;border-bottom:2px solid var(--ink)}
+.bd tr.cr td:last-child{color:var(--emd);font-weight:700}
+.warn{margin:0;padding:10px 16px 14px;font-size:13px;line-height:1.4;background:var(--card);border-top:3px solid var(--ink)}
+.warn li{margin:3px 0 3px 16px}
+.cbar{display:flex;gap:8px;padding:12px 16px;border-top:3px solid var(--ink)}
+.cbar .btn{flex:1;color:var(--ink)}
+#msg{font-size:13px;color:var(--emd);padding:0 16px 10px;min-height:1em}
+.q{padding:14px 16px 6px}
+.q .biz{font-size:20px;font-weight:800;margin:0}
+.q .meta{font-size:13px;color:var(--mut);margin:2px 0 12px}
+.q table{width:100%;border-collapse:collapse;font-size:15px}
+.q td{padding:7px 0;border-bottom:1px solid var(--line)}
+.q td:last-child{text-align:right;font-weight:700;white-space:nowrap;font-variant-numeric:tabular-nums}
+.q tr.net td{border-bottom:0;border-top:3px solid var(--ink);font-size:20px;font-weight:800;padding-top:10px}
+.q tr.net td:last-child{color:var(--emd)}
+.q h3{font-size:15px;margin:14px 0 4px}
+.q ul{margin:0;padding-left:18px;font-size:14px}
+.q .fine{font-size:12px;color:var(--mut);margin:12px 0 4px;line-height:1.4}
+.cbar .btn.on{background:var(--ink);color:var(--bg)}
+</style>
+<aside class="res" aria-live="polite">
+  <div class="card">
+    <div class="lab"><span id="rClient">Client</span><span id="rFs"></span></div>
+    <div class="big">
+      <div id="bF"><div class="k" id="kF">Federal</div><div class="v" id="vF">$0</div><div class="s" id="sF"></div></div>
+      <div id="bC"><div class="k" id="kC">California</div><div class="v" id="vC">$0</div><div class="s" id="sC"></div></div>
+    </div>
+    <div class="tot"><span id="kT">Combined</span><b id="vT">$0</b></div>
+    <div class="bd" id="bd"></div>
+    <ul class="warn" id="warn"></ul>
+    <div class="cbar"><button class="btn" type="button" id="bQuote">Client quote</button><button class="btn" type="button" id="bCopy">Copy summary</button></div>
+    <div id="msg"></div>
+  </div>
+</aside>
+</main>
+
+<style>
+.foot{padding:22px max(4vw,16px) 40px;max-width:1320px;margin:0 auto;font-size:14px;color:var(--mut)}
+.foot h2{font-size:20px;color:var(--ink);margin-bottom:8px}
+.foot ul{margin:0;padding-left:18px;columns:2 320px;column-gap:32px}
+.foot li{margin-bottom:6px;break-inside:avoid}
+.foot a{color:var(--emd)}
+</style>
+<section class="foot">
+  <h2 id="aH">What this estimate assumes</h2>
+  <ul id="aL"></ul>
+</section>
+
+<script>
+{
+const $=s=>document.querySelector(s);
+const n=v=>{const x=parseFloat(String(v??'').replace(/[$,\s]/g,''));return isFinite(x)?x:0};
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const money=v=>(v<0?'−':'')+'$'+Math.round(Math.abs(v)).toLocaleString('en-US');
+const clamp=(x,a,b)=>Math.min(b,Math.max(a,x));
+const INF=Infinity;
+
+/* ---------- 2026 tables ---------- */
+const FB={single:[[12400,.10],[50400,.12],[105700,.22],[201775,.24],[256225,.32],[640600,.35],[INF,.37]],
+ mfj:[[24800,.10],[100800,.12],[211400,.22],[403550,.24],[512450,.32],[768700,.35],[INF,.37]],
+ mfs:[[12400,.10],[50400,.12],[105700,.22],[201775,.24],[256225,.32],[384350,.35],[INF,.37]],
+ hoh:[[17700,.10],[67450,.12],[105700,.22],[201750,.24],[256200,.32],[640600,.35],[INF,.37]]};
+const STD={single:16100,mfj:32200,mfs:16100,hoh:24150,qss:32200};
+const CG={single:[49450,545500],mfj:[98900,613700],mfs:[49450,306850],hoh:[66200,579600]};
+const CAB={single:[[11456,.01],[27157,.02],[42861,.04],[59498,.06],[75197,.08],[384109,.093],[460927,.103],[768213,.113],[INF,.123]],
+ mfj:[[22912,.01],[54314,.02],[85722,.04],[118996,.06],[150394,.08],[768218,.093],[921854,.103],[1536426,.113],[INF,.123]],
+ hoh:[[22927,.01],[54316,.02],[70018,.04],[86654,.06],[102356,.08],[522385,.093],[626864,.103],[1044771,.113],[INF,.123]]};
+const CATHR={single:260778,mfs:260778,mfj:521561,qss:521561,hoh:391173};
+const EITC={rate:[.0765,.34,.40,.45],max:[664,4427,7316,8231],po:[10860,23890,23890,23890],poJ:[18140,31160,31160,31160],por:[.0765,.1598,.2106,.2106]};
+const CALE={rate:[.0765,.34,.40,.45],max:[313,2088,3447,3878],lim:34051,K:28357};
+function br(x,b){let t=0,lo=0;for(const[hi,r]of b){if(x<=lo)break;t+=(Math.min(x,hi)-lo)*r;lo=hi}return t}
+const ov=(a,b,c,d)=>Math.max(0,Math.min(b,d)-Math.max(a,c));
+
+/* ---------- language ---------- */
+const L={
+h1:['2026 refund estimator · Federal + California','Estimador de reembolso 2026 · Federal + California'],
+sub:['Form 1040 and Form 540 estimate for W-2 and Schedule C clients, with 2026 brackets, OBBBA deductions and credits. Figures update as you type.','Estimado del Formulario 1040 y 540 para clientes con W-2 y Anexo C, con tablas 2026, deducciones de la ley OBBBA y créditos. Se actualiza mientras escribe.'],
+sample:['Sample','Ejemplo'],quote:['Client quote','Cotización'],pview:['Preparer view','Vista del preparador'],clear:['New client','Cliente nuevo'],copy:['Copy summary','Copiar resumen'],copied:['Summary copied.','Resumen copiado.'],copyFail:['Copy blocked — select the breakdown and copy it by hand.','Copia bloqueada — seleccione el desglose y cópielo a mano.'],
+fed:['Federal','Federal'],ca:['California','California'],comb:['Combined','Total combinado'],refund:['Refund','Reembolso'],owe:['Balance due','Saldo a pagar'],client:['Client','Cliente'],
+add:['+ Add another','+ Agregar otro'],tp:['Taxpayer','Contribuyente'],sp:['Spouse','Cónyuge'],
+fsN:{single:['Single','Soltero(a)'],mfj:['Married filing jointly','Casado(a), declaración conjunta'],mfs:['Married filing separately','Casado(a), declaración por separado'],hoh:['Head of household','Cabeza de familia'],qss:['Qualifying surviving spouse','Cónyuge sobreviviente calificado']},
+aH:['What this estimate assumes','Lo que supone este estimado'],
+};
+let LG='en';const t=k=>(L[k]||[k,k])[LG==='en'?0:1];const tt=a=>a[LG==='en'?0:1];
+
+/* field: [id, en, es, type, default, hint en, hint es] */
+const SEC=[
+{id:'s1',t:['Client and filing status','Cliente y estado civil'],f:[
+ ['client','Client name','Nombre del cliente','text',''],
+ ['fs','Filing status','Estado civil para efectos tributarios','fs','single'],
+ ['tpAge','Taxpayer age on 12/31/2026','Edad del contribuyente al 31/12/2026','int','','Leave blank if unknown (assumes 25–64).','Déjelo en blanco si no sabe (se asume 25–64).'],
+ ['spAge','Spouse age on 12/31/2026','Edad del cónyuge al 31/12/2026','int',''],
+ ['tpBlind','Taxpayer is blind','Contribuyente es ciego','chk',false],
+ ['spBlind','Spouse is blind','Cónyuge es ciego','chk',false],
+ ['itin','Filing with ITIN (no SSN for taxpayer or spouse)','Declara con ITIN (sin SSN el contribuyente ni el cónyuge)','chk',false,'Blocks federal EITC, CTC and the senior deduction. CalEITC/YCTC still allowed.','Bloquea EITC federal, CTC y la deducción para mayores. CalEITC/YCTC sí se permiten.'],
+ ['mfsApart','MFS but lived apart last 6 months with a child','MFS pero vivió separado los últimos 6 meses con un hijo','chk',false],
+ ['renter','Rented a CA home >half the year (renter’s credit)','Rentó vivienda en CA >mitad del año (crédito de inquilino)','chk',false]]},
+{id:'s2',t:['Dependents and child care','Dependientes y cuidado de niños'],f:[
+ ['kidsCTC','Children under 17 with SSN (CTC)','Hijos menores de 17 con SSN (CTC)','int','','$2,200 each; $1,700 refundable.','$2,200 c/u; $1,700 reembolsable.'],
+ ['odc','Other dependents (ODC $500)','Otros dependientes (ODC $500)','int','','17+, college students, parents, ITIN children.','17+, estudiantes, padres, hijos con ITIN.'],
+ ['eitcKids','EITC qualifying children (0–3)','Hijos calificados para EITC (0–3)','int',''],
+ ['under6','Children under 6 (CA YCTC)','Hijos menores de 6 (YCTC de CA)','int',''],
+ ['caExtra','CA-only dependents','Dependientes solo para CA','int','','e.g. dependents in Mexico/Canada: CA $491 credit, no federal ODC.','p. ej. dependientes en México/Canadá: crédito CA $491, sin ODC federal.'],
+ ['fytc','Foster youth 18–25 on return (FYTC)','Jóvenes de crianza 18–25 en la declaración (FYTC)','int',''],
+ ['careExp','Child/dependent care paid','Gastos de cuidado pagados','num',''],
+ ['carePersons','Persons cared for (under 13)','Personas cuidadas (menores de 13)','int','']]},
+{id:'s3',t:['W-2 wages','Salarios W-2'],rows:'w2',f:[
+ ['tips','Qualified tips (no tax on tips)','Propinas calificadas (sin impuesto)','num','','Up to $25,000; already inside Box 1.','Hasta $25,000; ya incluidas en la casilla 1.'],
+ ['ot','Qualified overtime premium','Pago de horas extra calificado (la “mitad”)','num','','The half-time portion only. Up to $12,500 / $25,000 MFJ.','Solo la porción extra. Hasta $12,500 / $25,000 conjunto.']]},
+{id:'s4',t:['Schedule C businesses','Negocios del Anexo C'],rows:'sc',f:[
+ ['mileRate','Business mileage rate ($/mile)','Tarifa por milla ($/milla)','num','0.725','2026 IRS rate: 72.5¢.','Tarifa IRS 2026: 72.5¢.'],
+ ['sstb','Specified service business (QBI limits)','Negocio de servicio especificado (límites QBI)','chk',false]]},
+{id:'s5',t:['Other income','Otros ingresos'],f:[
+ ['interest','Taxable interest','Intereses tributables','num',''],
+ ['ordDiv','Ordinary dividends','Dividendos ordinarios','num',''],
+ ['qualDiv','…of which qualified','…de los cuales calificados','num',''],
+ ['ltcg','Net long-term capital gain/loss','Ganancia/pérdida de capital a largo plazo','num',''],
+ ['stcg','Net short-term capital gain/loss','Ganancia/pérdida a corto plazo','num',''],
+ ['unemp','Unemployment (1099-G)','Desempleo (1099-G)','num','','Federal taxable, CA exempt.','Tributable federal, exento en CA.'],
+ ['ssBen','Social Security benefits (SSA-1099 box 5)','Beneficios del Seguro Social (casilla 5)','num','','CA never taxes these.','CA nunca los grava.'],
+ ['pension','Taxable pensions / IRA','Pensiones / IRA tributables','num',''],
+ ['rental','Net rental income (Sch. E)','Ingreso neto de alquiler (Anexo E)','num',''],
+ ['otherInc','Other income','Otros ingresos','num','']]},
+{id:'s6',t:['Adjustments to income','Ajustes a los ingresos'],f:[
+ ['educator','Educator expenses','Gastos de educador','num','','$300 per educator.','$300 por educador.'],
+ ['hsa','HSA deduction','Deducción HSA','num','','Added back for CA.','Se suma de nuevo en CA.'],
+ ['ira','Traditional IRA deduction','Deducción IRA tradicional','num',''],
+ ['sli','Student loan interest','Intereses de préstamo estudiantil','num','','Max $2,500; phases out automatically.','Máx. $2,500; se reduce automáticamente.'],
+ ['seHealth','Self-employed health insurance','Seguro médico de trabajador independiente','num',''],
+ ['seRet','SEP / solo 401(k)','SEP / 401(k) individual','num',''],
+ ['otherAdj','Other adjustments','Otros ajustes','num','']]},
+{id:'s7',t:['Deductions and new 2026 breaks','Deducciones y beneficios nuevos 2026'],f:[
+ ['medical','Medical expenses (total)','Gastos médicos (total)','num','','Only the part over 7.5% of AGI counts.','Solo cuenta lo que pase del 7.5% del AGI.'],
+ ['propTax','Real estate tax','Impuesto predial','num',''],
+ ['vlf','Vehicle license fee / other taxes','Cuota de licencia vehicular / otros','num',''],
+ ['caEstPaid','CA estimated tax paid in 2026','Pagos estimados de CA hechos en 2026','num','','Also counts as a CA payment below.','También cuenta como pago de CA abajo.'],
+ ['sdi','CA SDI withheld (W-2 box 14)','SDI de CA retenido (casilla 14)','num','','Federal SALT only.','Solo SALT federal.'],
+ ['mortgage','Mortgage interest (1098)','Intereses hipotecarios (1098)','num',''],
+ ['charity','Cash charitable gifts','Donativos en efectivo','num','','Non-itemizers get up to $1,000 / $2,000 MFJ in 2026.','Sin detallar: hasta $1,000 / $2,000 conjunto en 2026.'],
+ ['otherItem','Other itemized deductions','Otras deducciones detalladas','num',''],
+ ['carLoan','New-car loan interest (US-assembled)','Intereses de préstamo de auto nuevo (ensamblado en EE.UU.)','num','','Max $10,000; phases out over $100k / $200k.','Máx. $10,000; se reduce sobre $100k / $200k.'],
+ ['savTp','Retirement contributions — taxpayer (Saver’s)','Aportes de jubilación — contribuyente','num',''],
+ ['savSp','Retirement contributions — spouse','Aportes de jubilación — cónyuge','num','']]},
+{id:'s8',t:['Education credits (1098-T)','Créditos educativos (1098-T)'],f:[
+ ['aotc1','AOTC student 1 — qualified expenses','AOTC estudiante 1 — gastos calificados','num','','Net of scholarships; books count.','Neto de becas; libros cuentan.'],
+ ['aotc2','AOTC student 2','AOTC estudiante 2','num',''],
+ ['aotc3','AOTC student 3','AOTC estudiante 3','num',''],
+ ['aotcNoRef','Under-24 student rule: no refundable 40%','Regla de estudiante <24: sin 40% reembolsable','chk',false],
+ ['llc','Lifetime Learning expenses','Gastos de Lifetime Learning','num','']]},
+{id:'s9',t:['Payments and overrides','Pagos y ajustes manuales'],f:[
+ ['fedEst','Federal estimated payments','Pagos estimados federales','num',''],
+ ['fedOtherPay','Other federal payments / credits applied','Otros pagos federales aplicados','num','','Prior-year overpayment, excess SS, etc.','Sobrepago del año anterior, exceso de SS, etc.'],
+ ['caOtherPay','Other CA payments','Otros pagos de CA','num',''],
+ ['fedOtherCred','Other federal nonrefundable credits','Otros créditos federales no reembolsables','num',''],
+ ['fedOtherTax','Other federal taxes','Otros impuestos federales','num',''],
+ ['caOtherCred','Other CA credits (joint custody, senior HOH…)','Otros créditos de CA (custodia conjunta, HOH mayor…)','num',''],
+ ['calOv','CalEITC from FTB 3514 (override)','CalEITC del FTB 3514 (reemplazo)','num','','Leave blank to use the built-in estimate.','Déjelo en blanco para usar el estimado.']]},
+{id:'s10',t:['Client quote settings','Ajustes de la cotización'],f:[
+ ['biz','Your business name','Nombre de su negocio','text','La Solución de Leo'],
+ ['bizPhone','Phone / contact','Teléfono / contacto','text',''],
+ ['fee','Tax prep fee','Costo de preparación','num','','Shown on the client quote and subtracted for “you receive”.','Aparece en la cotización y se resta en “usted recibe”.']]}
+];
+
+/* ---------- state ---------- */
+const KEY='refund-est-2026-v1';
+const blank=()=>{const f={};for(const s of SEC)for(const d of s.f)f[d[0]]=d[4];return{f,w2:[{o:'t',w:'',fw:'',ss:'',cw:'',cwh:''}],sc:[]}};
+const SAMPLE=()=>{const s=blank();Object.assign(s.f,{client:'Sample — Familia Ramírez',fs:'mfj',tpAge:'38',spAge:'35',kidsCTC:'2',eitcKids:'2',under6:'1',careExp:'4200',carePersons:'1',tips:'',ot:'3100',charity:'600',sdi:'676',renter:true,savTp:'1200',fee:'250'});
+ s.w2=[{o:'t',w:'52000',fw:'2100',ss:'52000',cw:'52000',cwh:'1100'}];
+ s.sc=[{o:'s',nm:'Limpieza',g:'28000',c:'',e:'9500',mi:'3000',sq:''}];return s};
+let S;try{S=JSON.parse(localStorage.getItem(KEY))}catch(e){}
+if(!S||!S.f){S=SAMPLE()}else{const b=blank();S.f=Object.assign(b.f,S.f);S.w2=S.w2||b.w2;S.sc=S.sc||[]}
+try{LG=localStorage.getItem(KEY+'-lang')||'en'}catch(e){}
+const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}};
+
+/* ---------- form ---------- */
+function fieldHTML(d){const[id,en,es,ty,,he,hs]=d,lab=LG==='en'?en:es,hint=(LG==='en'?he:hs)||'',v=S.f[id];
+ if(ty==='chk')return`<div class="fld"><label class="chk"><input type="checkbox" data-f="${id}" ${v?'checked':''}> ${esc(lab)}</label>${hint?`<small>${esc(hint)}</small>`:''}</div>`;
+ let inp;
+ if(ty==='fs')inp=`<select id="f_${id}" data-f="${id}">${Object.keys(L.fsN).map(k=>`<option value="${k}" ${v===k?'selected':''}>${esc(tt(L.fsN[k]))}</option>`).join('')}</select>`;
+ else inp=`<input type="text" id="f_${id}" data-f="${id}" value="${esc(v)}" ${ty==='text'?'':`inputmode="${ty==='int'?'numeric':'decimal'}" placeholder="0"`}>`;
+ return`<div class="fld"><label for="f_${id}">${esc(lab)}</label>${inp}${hint?`<small>${esc(hint)}</small>`:''}</div>`}
+const own=(r,i,k)=>`<select data-r="${k}" data-i="${i}" data-k="o" aria-label="Owner"><option value="t" ${r.o!=='s'?'selected':''}>${t('tp')}</option><option value="s" ${r.o==='s'?'selected':''}>${t('sp')}</option></select>`;
+const cell=(r,i,k,c,num=true)=>`<td><input type="text" data-r="${k}" data-i="${i}" data-k="${c}" value="${esc(r[c]??'')}" ${num?'inputmode="decimal" placeholder="0"':''}></td>`;
+function rowsHTML(k){
+ if(k==='w2'){const H=LG==='en'?['Owner','Box 1 wages','Box 2 fed. w/h','Box 3 SS wages','Box 16 CA wages','Box 17 CA w/h','']:['Titular','Casilla 1 salario','Casilla 2 ret. fed.','Casilla 3 salario SS','Casilla 16 salario CA','Casilla 17 ret. CA',''];
+  return`<div class="rows scroll"><table><thead><tr>${H.map(h=>`<th>${h}</th>`).join('')}</tr></thead><tbody>${S.w2.map((r,i)=>`<tr><td>${own(r,i,k)}</td>${cell(r,i,k,'w')}${cell(r,i,k,'fw')}${cell(r,i,k,'ss')}${cell(r,i,k,'cw')}${cell(r,i,k,'cwh')}<td><button class="x" type="button" data-del="${k}" data-i="${i}" aria-label="Remove">×</button></td></tr>`).join('')}</tbody></table></div><p class="note">${LG==='en'?'Blank Box 3 or Box 16 uses Box 1.':'Si deja vacías las casillas 3 o 16 se usa la casilla 1.'}</p><button class="btn add" type="button" data-add="w2">${t('add')} W-2</button>`}
+ const H=LG==='en'?['Owner','Business','Gross receipts','COGS / returns','Expenses (no car/home)','Business miles','Home office sq ft','']:['Titular','Negocio','Ingresos brutos','Costo de ventas','Gastos (sin auto/casa)','Millas de negocio','Pies² oficina','',];
+ return`<div class="rows scroll"><table><thead><tr>${H.map(h=>`<th>${h}</th>`).join('')}</tr></thead><tbody>${S.sc.map((r,i)=>`<tr><td>${own(r,i,k)}</td>${cell(r,i,k,'nm',false)}${cell(r,i,k,'g')}${cell(r,i,k,'c')}${cell(r,i,k,'e')}${cell(r,i,k,'mi')}${cell(r,i,k,'sq')}<td><button class="x" type="button" data-del="${k}" data-i="${i}" aria-label="Remove">×</button></td></tr>`).join('')}</tbody></table></div><p class="note">${LG==='en'?'Home office uses the simplified method ($5/sq ft, max 300). Car uses the standard mileage rate.':'Oficina en casa usa el método simplificado ($5/pie², máx. 300). Auto usa la tarifa estándar por milla.'}</p><button class="btn add" type="button" data-add="sc">${t('add')} ${LG==='en'?'business':'negocio'}</button>`}
+let openSet=new Set(['s1','s2','s3','s4']);
+function renderForm(){$('#form').innerHTML=SEC.map(s=>`<details class="sec" data-s="${s.id}" ${openSet.has(s.id)?'open':''}><summary>${esc(tt(s.t))}</summary>${s.rows?rowsHTML(s.rows):''}<div class="grid">${s.f.map(fieldHTML).join('')}</div></details>`).join('')}
+
+/* ---------- engine ---------- */
+function calc(){
+ const f=S.f,fs=f.fs,mfj=fs==='mfj',mfs=fs==='mfs',qss=fs==='qss',st=qss?'mfj':fs,W={t:0,s:0},SSW={t:0,s:0},SC={t:0,s:0},half={t:0,s:0},warn=[];
+ let fedWH=0,caWH=0,caW=0;
+ for(const r of S.w2){const o=mfj&&r.o==='s'?'s':'t',w=n(r.w);W[o]+=w;SSW[o]+=r.ss===''?w:n(r.ss);fedWH+=n(r.fw);caWH+=n(r.cwh);caW+=r.cw===''?w:n(r.cw)}
+ const wages=W.t+W.s,rate=f.mileRate===''?0.725:n(f.mileRate);
+ for(const r of S.sc){const o=mfj&&r.o==='s'?'s':'t',pre=n(r.g)-n(r.c)-n(r.e)-n(r.mi)*rate,ho=Math.min(Math.min(n(r.sq),300)*5,Math.max(0,pre));SC[o]+=pre-ho}
+ const scTot=SC.t+SC.s;let seTax=0;
+ for(const o of['t','s']){const b=SC[o]*0.9235;if(b>=400){const x=Math.min(b,Math.max(0,184500-SSW[o]))*0.124+b*0.029;seTax+=x;half[o]=x/2}}
+ const halfSE=half.t+half.s,ltcg=n(f.ltcg),netCap=ltcg+n(f.stcg),capAllow=Math.max(netCap,mfs?-1500:-3000),ncg=Math.max(0,Math.min(ltcg,netCap)),ordDiv=n(f.ordDiv),qd=Math.min(n(f.qualDiv),ordDiv);
+ const incNoSS=wages+scTot+n(f.interest)+ordDiv+capAllow+n(f.unemp)+n(f.pension)+n(f.rental)+n(f.otherInc);
+ const adjBase=Math.min(n(f.educator),mfj?600:300)+n(f.hsa)+n(f.ira)+halfSE+n(f.seHealth)+n(f.seRet)+n(f.otherAdj);
+ // Social Security
+ const ssb=n(f.ssBen);let ssTax=0;if(ssb>0){const prov=incNoSS-adjBase+0.5*ssb,[b1,b2]=mfs&&!f.mfsApart?[0,0]:mfj?[32000,44000]:[25000,34000];
+  if(prov>b1)ssTax=prov<=b2?Math.min(0.5*(prov-b1),0.5*ssb):Math.min(0.85*ssb,0.85*(prov-b2)+Math.min(0.5*ssb,0.5*(b2-b1)))}
+ const m0=incNoSS+ssTax-adjBase,[sl,sh]=mfj?[175000,205000]:[85000,100000],sliD=mfs?0:Math.min(n(f.sli),2500)*clamp(1-(m0-sl)/(sh-sl),0,1);
+ const AGI=m0-sliD,magi=AGI;
+ // deductions
+ const ta=n(f.tpAge),sa=n(f.spAge),tp65=ta>=65,sp65=(mfj||mfs)&&sa>=65;
+ const addCount=(tp65?1:0)+(f.tpBlind?1:0)+(mfj?(sp65?1:0)+(f.spBlind?1:0):0),std=STD[fs]+addCount*(fs==='single'||fs==='hoh'?2050:1650);
+ const saltCap=Math.max(mfs?5000:10000,(mfs?20200:40400)-0.3*Math.max(0,AGI-(mfs?252500:505000)));
+ const caEst=n(f.caEstPaid),saltPaid=caWH+caEst+n(f.sdi)+n(f.propTax)+n(f.vlf),salt=Math.min(saltCap,saltPaid);
+ const itemF=Math.max(0,n(f.medical)-0.075*AGI)+salt+n(f.mortgage)+Math.max(0,n(f.charity)-0.005*AGI)+n(f.otherItem);
+ const useItem=itemF>std,ded=Math.max(std,itemF),charNI=useItem?0:Math.min(n(f.charity),mfj?2000:1000);
+ const ex1=(a,b)=>Math.max(0,magi-(mfj?b:a));
+ const tipsD=mfs?0:Math.max(0,Math.min(n(f.tips),25000)-100*Math.ceil(ex1(150000,300000)/1000));
+ const otD=mfs?0:Math.max(0,Math.min(n(f.ot),mfj?25000:12500)-100*Math.ceil(ex1(150000,300000)/1000));
+ const carD=Math.max(0,Math.min(n(f.carLoan),10000)-200*Math.ceil(ex1(100000,200000)/1000));
+ const senN=mfs||f.itin?0:(tp65?1:0)+(mfj&&sa>=65?1:0),senD=senN*Math.max(0,6000-0.06*ex1(75000,150000));
+ const obb=tipsD+otD+carD+senD+charNI,TIb=Math.max(0,AGI-ded-obb);
+ // QBI
+ const qbi=scTot-halfSE-n(f.seHealth)-n(f.seRet),thrQ=mfj?403500:mfs?201775:201750,rngQ=mfj?150000:75000;let qbiD=0;
+ if(qbi>0){const fac=TIb<=thrQ?1:Math.max(0,1-(TIb-thrQ)/rngQ);qbiD=Math.min(0.2*qbi*fac,0.2*Math.max(0,TIb-qd-ncg));if(qbi>=1000&&!(f.sstb&&fac===0))qbiD=Math.max(qbiD,Math.min(400,TIb));if(TIb>thrQ)warn.push(['QBI above the 2026 threshold: phased in assuming no W-2 wages or property. Run Form 8995-A.','QBI sobre el umbral 2026: se redujo suponiendo sin salarios W-2 ni propiedad. Use el Formulario 8995-A.'])}
+ const TI=Math.max(0,TIb-qbiD),pref=Math.min(TI,qd+ncg),ord=TI-pref,[z0,z15]=CG[st];
+ const tax=br(ord,FB[st])+0.15*ov(ord,ord+pref,z0,z15)+0.20*ov(ord,ord+pref,z15,INF);
+ // earned income
+ const E={t:W.t+SC.t-half.t,s:W.s+SC.s-half.s},earned=E.t+E.s;
+ // dependent care
+ let dc=0;const persons=n(f.carePersons),qExp=persons>0&&(!mfs||f.mfsApart)?Math.max(0,Math.min(n(f.careExp),persons>=2?6000:3000,mfj?Math.min(E.t,E.s):E.t)):0;
+ if(qExp>0){let r=AGI<=15000?50:Math.max(35,50-Math.ceil((AGI-15000)/2000));const hi=mfj?150000:75000;if(AGI>hi)r=Math.max(20,35-Math.ceil((AGI-hi)/(mfj?4000:2000)));dc=qExp*r/100}
+ // education
+ const eFac=mfs?0:mfj?clamp((180000-magi)/20000,0,1):clamp((90000-magi)/10000,0,1);
+ let aotc=0;for(const k of['aotc1','aotc2','aotc3']){const x=n(f[k]);aotc+=Math.min(x,2000)+0.25*clamp(x-2000,0,2000)}aotc*=eFac;
+ const aotcRef=f.aotcNoRef?0:0.4*aotc,aotcNon=aotc-aotcRef,llc=0.2*Math.min(n(f.llc),10000)*eFac;
+ // saver's
+ const sv=mfj?[48500,52500,80500]:fs==='hoh'?[36375,39375,60375]:[24250,26250,40250],svR=AGI<=sv[0]?.5:AGI<=sv[1]?.2:AGI<=sv[2]?.1:0,saver=svR*(Math.min(n(f.savTp),2000)+(mfj?Math.min(n(f.savSp),2000):0));
+ // CTC / ODC
+ const kids=f.itin?0:n(f.kidsCTC),ctcRaw=2200*kids+500*n(f.odc),ctcAfter=Math.max(0,ctcRaw-50*Math.ceil(Math.max(0,magi-(mfj?400000:200000))/1000));
+ let rem=tax;const take=x=>{const u=Math.min(rem,Math.max(0,x));rem-=u;return u};
+ const dcU=take(dc),aoU=take(aotcNon),llU=take(llc),svU=take(saver),ctcU=take(ctcAfter),ocU=take(n(f.fedOtherCred));
+ const actc=Math.min(ctcAfter-ctcU,1700*kids,Math.max(0,0.15*(earned-2500)));
+ // EITC
+ const inv=n(f.interest)+ordDiv+Math.max(0,netCap)+Math.max(0,n(f.rental)),k=clamp(Math.round(n(f.eitcKids)),0,3);
+ const ageOK=a=>a===0||(a>=25&&a<65),eOK=!f.itin&&(!mfs||f.mfsApart)&&inv<=12200&&earned>0&&(k>0||ageOK(ta)||(mfj&&sa>0&&ageOK(sa)));
+ const po=(mfj?EITC.poJ:EITC.po)[k],ec=x=>Math.max(0,Math.min(EITC.rate[k]*x,EITC.max[k])-EITC.por[k]*Math.max(0,x-po));
+ let eitc=0;if(eOK){eitc=ec(earned);if(AGI>po)eitc=Math.min(eitc,ec(AGI))}
+ if(inv>12200&&earned>0)warn.push(['Investment income over $12,200: no EITC.','Ingreso de inversión mayor de $12,200: sin EITC.']);
+ // other taxes
+ const addMed=0.009*Math.max(0,wages+Math.max(0,SC.t*.9235)+Math.max(0,SC.s*.9235)-(mfj?250000:mfs?125000:200000));
+ const niit=0.038*Math.min(inv,Math.max(0,magi-(mfj||qss?250000:mfs?125000:200000)));
+ const otherTax=seTax+addMed+niit+n(f.fedOtherTax),totTax=rem+otherTax;
+ const pay=fedWH+n(f.fedEst)+n(f.fedOtherPay),refC=eitc+actc+aotcRef,fedR=pay+refC-totTax;
+ if(TI>FB[st][5][0])warn.push(['37% bracket: the 2/37 itemized limit and AMT are not computed.','Tramo del 37%: no se calcula el límite 2/37 de deducciones ni el AMT.']);
+ if(mfs)warn.push(['MFS: no EITC (unless lived apart), education credits, tips, overtime or senior deduction.','MFS: sin EITC (salvo si vivieron separados), créditos educativos, propinas, horas extra ni deducción para mayores.']);
+ if(f.itin)warn.push(['ITIN filers: federal EITC and CTC removed; ODC kept. CA credits still apply.','Declarantes con ITIN: se quitan EITC y CTC federales; ODC sí. Créditos de CA sí aplican.']);
+
+ /* ---- California ---- */
+ const caAGI=AGI-ssTax-n(f.unemp)+n(f.hsa)+(caW-wages),cst=qss||mfj?'mfj':fs==='hoh'?'hoh':'single';
+ const caStd=fs==='single'||mfs?5900:11800,thr=CATHR[fs];
+ let caItem=Math.max(0,n(f.medical)-0.075*caAGI)+n(f.propTax)+n(f.vlf)+n(f.mortgage)+n(f.charity)+n(f.otherItem);
+ if(caAGI>thr)caItem-=Math.min(0.06*(caAGI-thr),0.8*caItem);
+ const caDed=Math.max(caStd,caItem),caTI=Math.max(0,caAGI-caDed),caTax=br(caTI,CAB[cst])+0.01*Math.max(0,caTI-1e6);
+ const steps=Math.ceil(Math.max(0,caAGI-thr)/(mfs?1250:2500)),per=6*steps;
+ const pU=(mfj||qss?2:1)+(tp65?1:0)+(mfj&&sa>=65?1:0)+(f.tpBlind?1:0)+(mfj&&f.spBlind?1:0),dU=n(f.kidsCTC)+n(f.odc)+n(f.caExtra);
+ const exPers=pU*Math.max(0,158-per),exDep=dU*Math.max(0,491-per);
+ const small=fs==='single'||mfs,rent=f.renter&&caAGI<=(small?55830:111660)?(small?60:120):0;
+ let caDc=0;if(qExp>0&&AGI<=100000){const r=AGI<=15000?35:Math.max(20,35-Math.ceil((AGI-15000)/2000));caDc=qExp*r/100*(AGI<=40000?.5:AGI<=70000?.43:.34)}
+ let crem=caTax;const ct=x=>{const u=Math.min(crem,Math.max(0,x));crem-=u;return u};
+ const exU=ct(exPers+exDep),rnU=ct(rent),cdU=ct(caDc),coU=ct(n(f.caOtherCred));
+ const caE=caW+scTot-halfSE,caInv=inv,cOK=(!mfs||f.mfsApart)&&caAGI<CALE.lim&&caE<CALE.lim&&caInv<=4978&&(k>0||ta===0||ta>=18);
+ let calE=0,yctc=0,fytc=0;
+ if(cOK&&caE>0){if(String(f.calOv).trim()!=='')calE=n(f.calOv);else{const mx=CALE.max[k],P=mx/CALE.rate[k],tv=0.1*mx;calE=caE<=P?CALE.rate[k]*caE:caE<=CALE.K?mx-(mx-tv)*(caE-P)/(CALE.K-P):tv*(CALE.lim-caE)/(CALE.lim-CALE.K);if(calE>0)warn.push(['CalEITC is approximated from the 2026 maximums; confirm with the FTB 3514 table or enter it as an override.','El CalEITC es aproximado con los máximos 2026; confírmelo con la tabla del FTB 3514 o escríbalo como reemplazo.'])}}
+ const yAmt=e=>e<=CALE.K?1229:Math.max(0,1229-21.58*Math.ceil((e-CALE.K)/100));
+ if(n(f.under6)>0&&(!mfs||f.mfsApart)){if(cOK&&caE>0)yctc=yAmt(caE);else if(caE<=0&&caW<=36852&&-Math.min(0,scTot)<=36852)yctc=1229}
+ if(cOK&&caE>0)fytc=n(f.fytc)*yAmt(caE);
+ const caPay=caWH+caEst+n(f.caOtherPay),caRef=caPay+calE+yctc+fytc-crem;
+ if(fs==='hoh')warn.push(['CA head of household: attach FTB 3532.','Cabeza de familia en CA: adjunte el FTB 3532.']);
+ return{fed:{wages,scTot,ssTax,AGI,adj:adjBase+sliD,ded,useItem,obb,qbiD,TI,tax,dcU,aoU,llU,svU,ctcU,ocU,seTax,addMed,niit,oth:n(f.fedOtherTax),totTax,pay,eitc,actc,aotcRef,ref:fedR},
+  ca:{caAGI,caDed,caItemUsed:caItem>caStd,caTI,caTax,exU,rnU,cdU,coU,crem,caPay,calE,yctc,fytc,ref:caRef},warn}}
+
+/* ---------- output ---------- */
+const R={agi:['Adjusted gross income','Ingreso bruto ajustado (AGI)'],wg:['W-2 wages','Salarios W-2'],sc:['Schedule C net profit','Ganancia neta Anexo C'],ss:['Taxable Social Security','Seguro Social tributable'],adj:['Adjustments','Ajustes'],
+ std:['Standard deduction','Deducción estándar'],itm:['Itemized deductions','Deducciones detalladas'],obb:['Tips / overtime / car / senior / charity','Propinas / horas extra / auto / mayores / donativos'],qbi:['QBI deduction (20%)','Deducción QBI (20%)'],ti:['Taxable income','Ingreso tributable'],
+ tx:['Income tax','Impuesto sobre ingresos'],dc:['Child & dependent care credit','Crédito por cuidado de dependientes'],ao:['AOTC (nonrefundable 60%)','AOTC (60% no reembolsable)'],ll:['Lifetime Learning credit','Crédito Lifetime Learning'],sv:['Saver’s credit','Crédito del ahorrador'],ctc:['Child tax credit / ODC','Crédito tributario por hijos / ODC'],oc:['Other credits','Otros créditos'],
+ se:['Self-employment tax','Impuesto de trabajo por cuenta propia'],am:['Additional Medicare tax','Impuesto adicional de Medicare'],ni:['Net investment income tax','Impuesto sobre ingreso neto de inversión'],ot:['Other taxes','Otros impuestos'],tt:['Total tax','Impuesto total'],
+ py:['Withholding & payments','Retenciones y pagos'],ei:['Earned income credit (EITC)','Crédito por ingreso del trabajo (EITC)'],ac:['Additional child tax credit','Crédito tributario adicional por hijos'],ar:['AOTC refundable 40%','AOTC 40% reembolsable'],
+ cagi:['California AGI','AGI de California'],cst:['CA standard deduction','Deducción estándar de CA'],cit:['CA itemized deductions','Deducciones detalladas de CA'],cti:['CA taxable income','Ingreso tributable de CA'],ctx:['CA tax','Impuesto de CA'],cex:['Exemption credits','Créditos de exención'],crn:['Renter’s credit','Crédito para inquilinos'],cdc:['CA child care credit (FTB 3506)','Crédito de cuidado de CA (FTB 3506)'],cnt:['CA tax after credits','Impuesto de CA tras créditos'],
+ cpy:['CA withholding & payments','Retenciones y pagos de CA'],cal:['CalEITC','CalEITC'],yc:['Young Child Tax Credit','Crédito por hijo pequeño (YCTC)'],fy:['Foster Youth Tax Credit','Crédito para jóvenes de crianza (FYTC)'],
+ hf:['Federal · Form 1040','Federal · Formulario 1040'],hc:['California · Form 540','California · Formulario 540']};
+const r=k=>tt(R[k]);
+let last;
+function out(){const c=calc(),F=c.fed,C=c.ca;last=c;
+ const box=(id,v)=>{const b=$('#b'+id);b.className=v>=0?'pos':'neg';$('#v'+id).textContent=money(Math.abs(v));$('#s'+id).textContent=v>=0?t('refund'):t('owe')};
+ box('F',F.ref);box('C',C.ref);const T=F.ref+C.ref;$('#vT').textContent=(T<0?t('owe')+' ':'')+money(Math.abs(T));
+ $('#rClient').textContent=S.f.client||t('client');$('#rFs').textContent=tt(L.fsN[S.f.fs]);
+ const row=(k,v,cls='')=>v||cls==='sum'?`<tr class="${cls}"><td>${r(k)}</td><td>${cls==='cr'?'−':''}${money(v)}</td></tr>`:'';
+ $('#bd').innerHTML=`<h3>${r('hf')}</h3><table>${row('wg',F.wages)}${row('sc',F.scTot)}${row('ss',F.ssTax)}${row('adj',F.adj)}${row('agi',F.AGI,'sum')}${row(F.useItem?'itm':'std',F.ded)}${row('obb',F.obb)}${row('qbi',F.qbiD)}${row('ti',F.TI,'sum')}${row('tx',F.tax)}${row('dc',F.dcU,'cr')}${row('ao',F.aoU,'cr')}${row('ll',F.llU,'cr')}${row('sv',F.svU,'cr')}${row('ctc',F.ctcU,'cr')}${row('oc',F.ocU,'cr')}${row('se',F.seTax)}${row('am',F.addMed)}${row('ni',F.niit)}${row('ot',F.oth)}${row('tt',F.totTax,'sum')}${row('py',F.pay)}${row('ei',F.eitc,'cr')}${row('ac',F.actc,'cr')}${row('ar',F.aotcRef,'cr')}</table>
+ <h3>${r('hc')}</h3><table>${row('cagi',C.caAGI,'sum')}${row(C.caItemUsed?'cit':'cst',C.caDed)}${row('cti',C.caTI,'sum')}${row('ctx',C.caTax)}${row('cex',C.exU,'cr')}${row('crn',C.rnU,'cr')}${row('cdc',C.cdU,'cr')}${row('oc',C.coU,'cr')}${row('cnt',C.crem,'sum')}${row('cpy',C.caPay)}${row('cal',C.calE,'cr')}${row('yc',C.yctc,'cr')}${row('fy',C.fytc,'cr')}</table>`;
+ const w=$('#warn');w.innerHTML=c.warn.map(x=>`<li>${esc(tt(x))}</li>`).join('');w.style.display=c.warn.length&&!QV?'':'none';
+ if(QV)$('#bd').innerHTML=quoteHTML(c);$('#bQuote').classList.toggle('on',QV)}
+
+/* ---------- client quote ---------- */
+let QV=false;
+const Q={t:['Estimated 2026 tax refund','Reembolso estimado de impuestos 2026'],prep:['Prepared for','Preparado para'],fee:['Tax preparation fee','Costo de preparación'],net:['You receive (estimated)','Usted recibe (estimado)'],pay:['Estimated amount to pay','Cantidad estimada a pagar'],
+ inc:['Includes these credits','Incluye estos créditos'],fine:['This is an estimate based on the information provided and 2026 tax law. Your final refund depends on your complete documents and IRS/FTB processing.','Este es un estimado basado en la información proporcionada y la ley tributaria 2026. Su reembolso final depende de sus documentos completos y del procesamiento del IRS/FTB.'],
+ crs:{ei:['Earned Income Credit (EITC)','Crédito por ingreso del trabajo (EITC)'],ctc:['Child Tax Credit','Crédito tributario por hijos'],dc:['Child care credit','Crédito por cuidado de niños'],ed:['Education credit','Crédito educativo'],sv:['Saver’s credit','Crédito del ahorrador'],cal:['California EITC','CalEITC de California'],yc:['Young Child Tax Credit','Crédito por hijo pequeño'],fy:['Foster Youth credit','Crédito para jóvenes de crianza'],rn:['Renter’s credit','Crédito para inquilinos']}};
+function quoteData(c){const F=c.fed,C=c.ca,fee=n(S.f.fee),tot=F.ref+C.ref,net=tot-fee;
+ const cr=[['ei',F.eitc],['ctc',F.ctcU+F.actc],['dc',F.dcU+C.cdU],['ed',F.aoU+F.llU+F.aotcRef],['sv',F.svU],['cal',C.calE],['yc',C.yctc],['fy',C.fytc],['rn',C.rnU]].filter(x=>x[1]>=1);
+ return{F,C,fee,tot,net,cr,date:new Date().toLocaleDateString(LG==='en'?'en-US':'es-MX',{year:'numeric',month:'long',day:'numeric'})}}
+const lbl=v=>v>=0?t('refund'):t('owe');
+function quoteHTML(c){const d=quoteData(c);
+ return`<div class="q"><p class="biz">${esc(S.f.biz||tt(Q.t))}</p><p class="meta">${esc(tt(Q.t))} · ${esc(d.date)}${S.f.bizPhone?' · '+esc(S.f.bizPhone):''}</p>
+ <table><tr><td>${tt(Q.prep)}</td><td>${esc(S.f.client||'—')}</td></tr>
+ <tr><td>${t('fed')} — ${lbl(d.F.ref)}</td><td>${money(Math.abs(d.F.ref))}</td></tr>
+ <tr><td>${t('ca')} — ${lbl(d.C.ref)}</td><td>${money(Math.abs(d.C.ref))}</td></tr>
+ ${d.fee?`<tr><td>${tt(Q.fee)}</td><td>−${money(d.fee)}</td></tr>`:''}
+ <tr class="net"><td>${d.net>=0?tt(Q.net):tt(Q.pay)}</td><td>${money(Math.abs(d.net))}</td></tr></table>
+ ${d.cr.length?`<h3>${tt(Q.inc)}</h3><ul>${d.cr.map(x=>`<li>${esc(tt(Q.crs[x[0]]))}: ${money(x[1])}</li>`).join('')}</ul>`:''}
+ <p class="fine">${esc(tt(Q.fine))}</p></div>`}
+function quoteText(c){const d=quoteData(c);return[S.f.biz||'',`${tt(Q.t)} · ${d.date}`,`${tt(Q.prep)}: ${S.f.client||'—'}`,
+ `${t('fed')} — ${lbl(d.F.ref)}: ${money(Math.abs(d.F.ref))}`,`${t('ca')} — ${lbl(d.C.ref)}: ${money(Math.abs(d.C.ref))}`,
+ ...(d.fee?[`${tt(Q.fee)}: −${money(d.fee)}`]:[]),`${d.net>=0?tt(Q.net):tt(Q.pay)}: ${money(Math.abs(d.net))}`,
+ ...(d.cr.length?[tt(Q.inc)+':',...d.cr.map(x=>`• ${tt(Q.crs[x[0]])}: ${money(x[1])}`)]:[]),'',tt(Q.fine),S.f.bizPhone||''].filter((x,i)=>i!==0||x).join('\n').trim()}
+
+const AS=[
+ ['Federal: 2026 brackets, standard deduction ($16,100 / $32,200 / $24,150), capital gain thresholds, EITC table and $1,700 refundable CTC from IRS Rev. Proc. 2025-32; 72.5¢ mileage (Notice 2026-10); Social Security wage base $184,500.','Federal: tramos 2026, deducción estándar ($16,100 / $32,200 / $24,150), umbrales de ganancias de capital, tabla EITC y CTC reembolsable de $1,700 según el Rev. Proc. 2025-32 del IRS; 72.5¢ por milla (Aviso 2026-10); base salarial del Seguro Social $184,500.'],
+ ['OBBBA items for 2026: CTC $2,200; SALT cap $40,400 phasing down 30% over $505,000 MAGI; no tax on tips ($25,000) and overtime ($12,500 / $25,000); car loan interest ($10,000); senior deduction $6,000 each; non-itemizer charity $1,000 / $2,000; 0.5% AGI floor on itemized charity; child care credit up to 50%; QBI $400 minimum.','Partidas de la OBBBA para 2026: CTC $2,200; tope SALT $40,400 que baja 30% sobre $505,000 de MAGI; sin impuesto sobre propinas ($25,000) y horas extra ($12,500 / $25,000); intereses de auto ($10,000); deducción para mayores $6,000 c/u; donativos sin detallar $1,000 / $2,000; piso de 0.5% del AGI en donativos detallados; crédito de cuidado hasta 50%; mínimo QBI $400.'],
+ ['California: 2026 tax rate schedules, $5,900 / $11,800 standard deduction, $158 / $316 personal and $491 dependent exemption credits and renter’s credit limits from FTB Tax News (October 2026). CalEITC, YCTC and FYTC use the $34,051 income ceiling and $1,229 YCTC/FYTC maximum.','California: tablas 2026, deducción estándar de $5,900 / $11,800, créditos de exención de $158 / $316 y $491 por dependiente y límites del crédito de inquilino según FTB Tax News (octubre 2026). CalEITC, YCTC y FYTC usan el límite de ingresos de $34,051 y el máximo YCTC/FYTC de $1,229.'],
+ ['Full-year California resident. CA AGI removes taxable Social Security and unemployment, adds back HSA, and uses Box 16 wages. CA does not allow the tips, overtime, senior, car loan or QBI deductions.','Residente de California todo el año. El AGI de CA quita el Seguro Social tributable y el desempleo, suma la HSA y usa los salarios de la casilla 16. CA no permite las deducciones de propinas, horas extra, mayores, auto ni QBI.'],
+ ['Not computed: AMT, the 37%-bracket itemized limit, kiddie tax, premium tax credit, passive loss limits, depreciation, and part-year or nonresident CA returns. Use “Other” fields to add them.','No se calcula: AMT, límite de deducciones del tramo 37%, impuesto “kiddie”, crédito de prima de salud, límites de pérdidas pasivas, depreciación ni declaraciones de CA de residencia parcial o no residente. Use los campos “Otros” para agregarlos.'],
+ ['This is an estimate for planning and client conversations. The final return in ProSeries governs.','Este es un estimado para planificación y conversaciones con el cliente. La declaración final en ProSeries es la que cuenta.']];
+
+function setLang(l){LG=l;try{localStorage.setItem(KEY+'-lang',l)}catch(e){}document.documentElement.lang=l;
+ $('#lEN').classList.toggle('on',l==='en');$('#lES').classList.toggle('on',l==='es');
+ for(const k of['h1','sub'])$('#'+k).textContent=t(k);$('#bSample').textContent=t('sample');$('#bClear').textContent=t('clear');$('#bCopy').textContent=t('copy');$('#bQuote').textContent=QV?t('pview'):t('quote');
+ $('#kF').textContent=t('fed');$('#kC').textContent=t('ca');$('#kT').textContent=t('comb');$('#aH').textContent=t('aH');
+ $('#aL').innerHTML=AS.map(a=>`<li>${esc(tt(a))}</li>`).join('');document.title=t('h1');renderForm();out()}
+
+/* ---------- events ---------- */
+const form=$('#form');
+form.addEventListener('input',e=>{const el=e.target;
+ if(el.dataset.f){S.f[el.dataset.f]=el.type==='checkbox'?el.checked:el.value}
+ else if(el.dataset.r){S[el.dataset.r][+el.dataset.i][el.dataset.k]=el.value}
+ save();out()});
+form.addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;
+ if(b.dataset.add){S[b.dataset.add].push(b.dataset.add==='w2'?{o:'t',w:'',fw:'',ss:'',cw:'',cwh:''}:{o:'t',nm:'',g:'',c:'',e:'',mi:'',sq:''});save();renderForm();out()}
+ if(b.dataset.del){S[b.dataset.del].splice(+b.dataset.i,1);save();renderForm();out()}});
+form.addEventListener('toggle',e=>{const d=e.target;if(d.dataset&&d.dataset.s){d.open?openSet.add(d.dataset.s):openSet.delete(d.dataset.s)}},true);
+$('#lEN').addEventListener('click',()=>setLang('en'));$('#lES').addEventListener('click',()=>setLang('es'));
+$('#bSample').addEventListener('click',()=>{S=SAMPLE();save();renderForm();out()});
+$('#bClear').addEventListener('click',()=>{S=blank();save();openSet=new Set(['s1','s2','s3']);renderForm();out()});
+$('#bQuote').addEventListener('click',()=>{QV=!QV;$('#bQuote').textContent=QV?t('pview'):t('quote');out()});
+$('#bCopy').addEventListener('click',async()=>{const c=last;if(QV){try{await navigator.clipboard.writeText(quoteText(c));$('#msg').textContent=t('copied')}catch(e){$('#msg').textContent=t('copyFail')}return}const lines=[`${S.f.client||t('client')} — ${tt(L.fsN[S.f.fs])} — 2026`,
+ `${t('fed')}: ${c.fed.ref>=0?t('refund'):t('owe')} ${money(Math.abs(c.fed.ref))} (AGI ${money(c.fed.AGI)}, ${r('tt')} ${money(c.fed.totTax)})`,
+ `${t('ca')}: ${c.ca.ref>=0?t('refund'):t('owe')} ${money(Math.abs(c.ca.ref))} (${r('cnt')} ${money(c.ca.crem)})`,
+ `${t('comb')}: ${money(c.fed.ref+c.ca.ref)}`,...c.warn.map(w=>'• '+tt(w))];
+ try{await navigator.clipboard.writeText(lines.join('\n'));$('#msg').textContent=t('copied')}catch(e){$('#msg').textContent=t('copyFail')}});
+setLang(LG);
+}
+</script>
+</body>
+</html>
