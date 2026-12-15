@@ -3,6 +3,10 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#00a86b">
+<meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Refund 2026">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%2300a86b'/%3E%3Ctext x='32' y='45' font-size='38' font-family='Arial' font-weight='700' fill='white' text-anchor='middle'%3E$%3C/text%3E%3C/svg%3E">
 <title>2026 Refund Estimator</title>
 <meta name="claude:search" content="A bilingual English and Spanish tax refund estimator for tax year 2026 covering the federal Form 1040 and California Form 540. A preparer enters filing status, dependents, W-2 forms, Schedule C businesses, other income, deductions and credits, and sees the estimated federal and state refund or balance due update live with a line-by-line breakdown, or switch to a client quote card showing the refund after the prep fee. Clean white and green layout like a pharmacy label, with large result figures.">
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -13,8 +17,9 @@
    PICTURE: the live result card: federal + California refund figures, large, with the full line breakdown.
    COLOUR and TYPE: white, emerald #00a86b fields, pale pink #ffd6e0 for amounts due, black ink; Schibsted Grotesk.
    LAYOUT: emerald header strip, then a two-column box: form sections left, sticky result card right; stacks under 900px. */
-:root{color-scheme:light dark;--bg:light-dark(#ffffff,#04140d);--ink:light-dark(#0b0f0d,#e8f3ee);--mut:light-dark(#4a5a52,#9fb8ac);--em:#00a86b;--emd:light-dark(#00875a,#3fd39a);--pk:light-dark(#ffd6e0,#4a1f2b);--pki:light-dark(#8a1236,#ffb3c6);--line:light-dark(#d9e4de,#1d3a2d);--card:light-dark(#f4faf7,#0a2117);--in:light-dark(#ffffff,#071a12)}
-:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+:root{color-scheme:light;--bg:#ffffff;--ink:#0b0f0d;--mut:#4a5a52;--em:#00a86b;--emd:#00875a;--pk:#ffd6e0;--pki:#8a1236;--line:#d9e4de;--card:#f4faf7;--in:#ffffff}
+@media (prefers-color-scheme:dark){:root:not([data-theme=light]){color-scheme:dark;--bg:#04140d;--ink:#e8f3ee;--mut:#9fb8ac;--emd:#3fd39a;--pk:#4a1f2b;--pki:#ffb3c6;--line:#1d3a2d;--card:#0a2117;--in:#071a12}}
+:root[data-theme=dark]{color-scheme:dark;--bg:#04140d;--ink:#e8f3ee;--mut:#9fb8ac;--emd:#3fd39a;--pk:#4a1f2b;--pki:#ffb3c6;--line:#1d3a2d;--card:#0a2117;--in:#071a12}
 *{box-sizing:border-box;min-width:0}
 body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 "Schibsted Grotesk",system-ui,sans-serif;overflow-x:clip}
 h1,h2,h3{line-height:1.08;text-wrap:balance;margin:0}
@@ -22,7 +27,6 @@ button,input,select{font:inherit;color:inherit}
 .scroll{overflow-x:auto}
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
 </style>
-<script>new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').rows[0].cells[i]?.textContent||''}}).observe(document,{childList:true,subtree:true})</script>
 </head>
 <body>
 <style>
@@ -35,6 +39,7 @@ button,input,select{font:inherit;color:inherit}
 .top .btn{color:#fff}.top .btn.on{background:#fff;color:#00754a;border-color:#fff}
 .seg{display:inline-flex;border:2px solid #fff;border-radius:10px;overflow:hidden}
 .seg .btn{border:0;border-radius:0}
+@media(max-width:600px){.top{padding:16px 16px 14px}.top h1{font-size:26px}.top p{font-size:14px}.tools{width:100%;display:grid;grid-template-columns:1fr 1fr;gap:8px}.seg{grid-column:1/-1}.seg .btn{flex:1}.tools .btn{padding:0 10px}}
 </style>
 <header class="top">
   <div>
@@ -62,10 +67,13 @@ details.sec>summary::-webkit-details-marker{display:none}
 .fld input[inputmode]{text-align:right;font-variant-numeric:tabular-nums}
 .chk{display:flex;gap:10px;align-items:center;min-height:44px;font-size:15px;font-weight:600}
 .chk input{width:22px;height:22px;accent-color:var(--em)}
-.rows{padding:0 18px 12px}
-.rows table{border-collapse:collapse;width:100%;min-width:760px}
-.rows th{font-size:13px;text-align:left;font-weight:700;color:var(--mut);padding:4px 6px}
-.rows td{padding:4px 6px}.rows input[inputmode]{text-align:right}
+.rows{padding:0 18px 4px;display:grid;gap:12px}
+.rc{border:1.5px solid var(--line);border-radius:12px;padding:12px;background:var(--card)}
+.rc-h{display:flex;justify-content:space-between;align-items:center;gap:10px;margin-bottom:8px;font-weight:800}
+.rc-g{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:10px 12px}
+.rc-g>div{display:flex;flex-direction:column;justify-content:flex-end}.rc-g label{display:block;font-size:13px;font-weight:600;margin-bottom:3px}
+.rows input[inputmode]{text-align:right;font-variant-numeric:tabular-nums}
+@media(max-width:600px){.grid{grid-template-columns:minmax(0,1fr) minmax(0,1fr);padding:0 14px 16px;gap:12px}.grid .fld:has(.chk),.grid .fld:has(select),.grid .fld:has(input:not([inputmode])){grid-column:1/-1}.rows{padding:0 14px 4px}.rc-g{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}details.sec>summary{font-size:17px;padding:12px 14px}.fld small{font-size:12.5px}.add{margin:4px 14px 16px;width:calc(100% - 28px)}}
 .add{margin:0 18px 18px;color:var(--emd)}
 .x{min-height:40px;min-width:40px;border:0;background:var(--pk);color:var(--pki);border-radius:8px;font-weight:800;cursor:pointer}
 .note{font-size:13px;color:var(--mut);padding:0 18px 14px;margin:0}
@@ -74,8 +82,8 @@ details.sec>summary::-webkit-details-marker{display:none}
 <form id="form" autocomplete="off" onsubmit="return false"></form>
 
 <style>
-.res{position:sticky;top:16px}
-@media(max-width:900px){.res{position:static}}
+.res{position:sticky;top:16px;max-height:calc(100vh - 32px);overflow-y:auto;border-radius:16px}
+@media(max-width:900px){.res{position:static;max-height:none;overflow:visible}}
 .card{border:3px solid var(--ink);border-radius:16px;overflow:hidden;background:var(--bg)}
 .lab{display:flex;justify-content:space-between;gap:10px;padding:10px 16px;border-bottom:3px solid var(--ink);font-size:14px;font-weight:700}
 .big{display:grid;grid-template-columns:1fr 1fr}
@@ -111,6 +119,20 @@ details.sec>summary::-webkit-details-marker{display:none}
 .q ul{margin:0;padding-left:18px;font-size:14px}
 .q .fine{font-size:12px;color:var(--mut);margin:12px 0 4px;line-height:1.4}
 .cbar .btn.on{background:var(--ink);color:var(--bg)}
+#det>summary{list-style:none;cursor:pointer;padding:12px 16px;font-weight:800;font-size:15px;display:flex;justify-content:space-between;min-height:48px;align-items:center;border-bottom:1px solid var(--line)}
+#det>summary::-webkit-details-marker{display:none}
+#det>summary::after{content:"+";font-size:22px;color:var(--emd)}#det[open]>summary::after{content:"–"}
+.mbar{display:none}
+@media(max-width:900px){
+ .mbar{display:grid;grid-template-columns:1fr 1fr 1fr;position:fixed;left:0;right:0;bottom:0;z-index:20;background:var(--ink);color:var(--bg);padding:8px 12px calc(8px + env(safe-area-inset-bottom));gap:8px;transform:translateY(0);transition:transform .2s}
+ .mbar.hide{transform:translateY(110%)}
+ .mbar div{font-size:12px;font-weight:700;line-height:1.2}.mbar b{display:block;font-size:18px;font-variant-numeric:tabular-nums;white-space:nowrap}
+ .mbar .ok b{color:#3fd39a}.mbar .no b{color:#ff9fb6}
+ .mbar button{border:0;border-radius:10px;background:var(--em);color:#fff;font-weight:800;min-height:44px}
+ body{padding-bottom:76px}
+ .big .v{font-size:clamp(24px,8vw,34px)}
+ .cbar{flex-wrap:wrap}.cbar .btn{min-width:140px}
+}
 </style>
 <aside class="res" aria-live="polite">
   <div class="card">
@@ -120,14 +142,16 @@ details.sec>summary::-webkit-details-marker{display:none}
       <div id="bC"><div class="k" id="kC">California</div><div class="v" id="vC">$0</div><div class="s" id="sC"></div></div>
     </div>
     <div class="tot"><span id="kT">Combined</span><b id="vT">$0</b></div>
+    <details id="det" open><summary id="detS">Full breakdown</summary>
     <div class="bd" id="bd"></div>
-    <ul class="warn" id="warn"></ul>
+    <ul class="warn" id="warn"></ul></details>
     <div class="cbar"><button class="btn" type="button" id="bQuote">Client quote</button><button class="btn" type="button" id="bCopy">Copy summary</button></div>
     <div id="msg"></div>
   </div>
 </aside>
 </main>
 
+<div class="mbar hide" id="mbar" aria-hidden="true"><div id="mF"><span id="mFk">Federal</span><b id="mFv">$0</b></div><div id="mC"><span id="mCk">California</span><b id="mCv">$0</b></div><button type="button" id="mTop">Ver total</button></div>
 <style>
 .foot{padding:22px max(4vw,16px) 40px;max-width:1320px;margin:0 auto;font-size:14px;color:var(--mut)}
 .foot h2{font-size:20px;color:var(--ink);margin-bottom:8px}
@@ -169,7 +193,7 @@ const ov=(a,b,c,d)=>Math.max(0,Math.min(b,d)-Math.max(a,c));
 const L={
 h1:['2026 refund estimator · Federal + California','Estimador de reembolso 2026 · Federal + California'],
 sub:['Form 1040 and Form 540 estimate for W-2 and Schedule C clients, with 2026 brackets, OBBBA deductions and credits. Figures update as you type.','Estimado del Formulario 1040 y 540 para clientes con W-2 y Anexo C, con tablas 2026, deducciones de la ley OBBBA y créditos. Se actualiza mientras escribe.'],
-sample:['Sample','Ejemplo'],quote:['Client quote','Cotización'],pview:['Preparer view','Vista del preparador'],clear:['New client','Cliente nuevo'],copy:['Copy summary','Copiar resumen'],copied:['Summary copied.','Resumen copiado.'],copyFail:['Copy blocked — select the breakdown and copy it by hand.','Copia bloqueada — seleccione el desglose y cópielo a mano.'],
+sample:['Sample','Ejemplo'],seeTot:['See total','Ver total'],full:['Full breakdown','Desglose completo'],quote:['Client quote','Cotización'],pview:['Preparer view','Vista del preparador'],clear:['New client','Cliente nuevo'],copy:['Copy summary','Copiar resumen'],copied:['Summary copied.','Resumen copiado.'],copyFail:['Copy blocked — select the breakdown and copy it by hand.','Copia bloqueada — seleccione el desglose y cópielo a mano.'],
 fed:['Federal','Federal'],ca:['California','California'],comb:['Combined','Total combinado'],refund:['Refund','Reembolso'],owe:['Balance due','Saldo a pagar'],client:['Client','Cliente'],
 add:['+ Add another','+ Agregar otro'],tp:['Taxpayer','Contribuyente'],sp:['Spouse','Cónyuge'],
 fsN:{single:['Single','Soltero(a)'],mfj:['Married filing jointly','Casado(a), declaración conjunta'],mfs:['Married filing separately','Casado(a), declaración por separado'],hoh:['Head of household','Cabeza de familia'],qss:['Qualifying surviving spouse','Cónyuge sobreviviente calificado']},
@@ -273,13 +297,13 @@ function fieldHTML(d){const[id,en,es,ty,,he,hs]=d,lab=LG==='en'?en:es,hint=(LG==
  if(ty==='fs')inp=`<select id="f_${id}" data-f="${id}">${Object.keys(L.fsN).map(k=>`<option value="${k}" ${v===k?'selected':''}>${esc(tt(L.fsN[k]))}</option>`).join('')}</select>`;
  else inp=`<input type="text" id="f_${id}" data-f="${id}" value="${esc(v)}" ${ty==='text'?'':`inputmode="${ty==='int'?'numeric':'decimal'}" placeholder="0"`}>`;
  return`<div class="fld"><label for="f_${id}">${esc(lab)}</label>${inp}${hint?`<small>${esc(hint)}</small>`:''}</div>`}
-const own=(r,i,k)=>`<select data-r="${k}" data-i="${i}" data-k="o" aria-label="Owner"><option value="t" ${r.o!=='s'?'selected':''}>${t('tp')}</option><option value="s" ${r.o==='s'?'selected':''}>${t('sp')}</option></select>`;
-const cell=(r,i,k,c,num=true)=>`<td><input type="text" data-r="${k}" data-i="${i}" data-k="${c}" value="${esc(r[c]??'')}" ${num?'inputmode="decimal" placeholder="0"':''}></td>`;
-function rowsHTML(k){
- if(k==='w2'){const H=LG==='en'?['Owner','Box 1 wages','Box 2 fed. w/h','Box 3 SS wages','Box 16 CA wages','Box 17 CA w/h','']:['Titular','Casilla 1 salario','Casilla 2 ret. fed.','Casilla 3 salario SS','Casilla 16 salario CA','Casilla 17 ret. CA',''];
-  return`<div class="rows scroll"><table><thead><tr>${H.map(h=>`<th>${h}</th>`).join('')}</tr></thead><tbody>${S.w2.map((r,i)=>`<tr><td>${own(r,i,k)}</td>${cell(r,i,k,'w')}${cell(r,i,k,'fw')}${cell(r,i,k,'ss')}${cell(r,i,k,'cw')}${cell(r,i,k,'cwh')}<td><button class="x" type="button" data-del="${k}" data-i="${i}" aria-label="Remove">×</button></td></tr>`).join('')}</tbody></table></div><p class="note">${LG==='en'?'Blank Box 3 or Box 16 uses Box 1.':'Si deja vacías las casillas 3 o 16 se usa la casilla 1.'}</p><button class="btn add" type="button" data-add="w2">${t('add')} W-2</button>`}
- const H=LG==='en'?['Owner','Business','Gross receipts','COGS / returns','Expenses (no car/home)','Business miles','Home office sq ft','']:['Titular','Negocio','Ingresos brutos','Costo de ventas','Gastos (sin auto/casa)','Millas de negocio','Pies² oficina','',];
- return`<div class="rows scroll"><table><thead><tr>${H.map(h=>`<th>${h}</th>`).join('')}</tr></thead><tbody>${S.sc.map((r,i)=>`<tr><td>${own(r,i,k)}</td>${cell(r,i,k,'nm',false)}${cell(r,i,k,'g')}${cell(r,i,k,'c')}${cell(r,i,k,'e')}${cell(r,i,k,'mi')}${cell(r,i,k,'sq')}<td><button class="x" type="button" data-del="${k}" data-i="${i}" aria-label="Remove">×</button></td></tr>`).join('')}</tbody></table></div><p class="note">${LG==='en'?'Home office uses the simplified method ($5/sq ft, max 300). Car uses the standard mileage rate.':'Oficina en casa usa el método simplificado ($5/pie², máx. 300). Auto usa la tarifa estándar por milla.'}</p><button class="btn add" type="button" data-add="sc">${t('add')} ${LG==='en'?'business':'negocio'}</button>`}
+const own=(r,i,k)=>`<select data-r="${k}" data-i="${i}" data-k="o" aria-label="${LG==='en'?'Owner':'Titular'}" style="width:auto;min-width:130px"><option value="t" ${r.o!=='s'?'selected':''}>${t('tp')}</option><option value="s" ${r.o==='s'?'selected':''}>${t('sp')}</option></select>`;
+const RC={w2:{t:['W-2','W-2'],c:[['w','Box 1 wages','Casilla 1 salario'],['fw','Box 2 federal withheld','Casilla 2 retención federal'],['ss','Box 3 SS wages','Casilla 3 salario SS'],['cw','Box 16 CA wages','Casilla 16 salario CA'],['cwh','Box 17 CA withheld','Casilla 17 retención CA']],
+  note:['Blank Box 3 or Box 16 uses Box 1.','Si deja vacías las casillas 3 o 16 se usa la casilla 1.'],add:['W-2','W-2']},
+ sc:{t:['Business','Negocio'],c:[['nm','Business name','Nombre del negocio',1],['g','Gross receipts','Ingresos brutos'],['c','COGS / returns','Costo de ventas / devoluciones'],['e','Expenses (no car/home)','Gastos (sin auto/casa)'],['mi','Business miles','Millas de negocio'],['sq','Home office sq ft','Pies² de oficina en casa']],
+  note:['Home office uses the simplified method ($5/sq ft, max 300). Car uses the standard mileage rate.','Oficina en casa usa el método simplificado ($5/pie², máx. 300). Auto usa la tarifa estándar por milla.'],add:['business','negocio']}};
+function rowsHTML(k){const D=RC[k];
+ return`<div class="rows">${S[k].map((r,i)=>`<div class="rc"><div class="rc-h"><span>${tt(D.t)} ${i+1}</span>${own(r,i,k)}<button class="x" type="button" data-del="${k}" data-i="${i}" aria-label="${LG==='en'?'Remove':'Quitar'}">×</button></div><div class="rc-g">${D.c.map(([c,en,es,txt])=>`<div${txt?' style="grid-column:1/-1"':''}><label for="r_${k}${i}${c}">${LG==='en'?en:es}</label><input type="text" id="r_${k}${i}${c}" data-r="${k}" data-i="${i}" data-k="${c}" value="${esc(r[c]??'')}" ${txt?'':'inputmode="decimal" placeholder="0"'}></div>`).join('')}</div></div>`).join('')}</div><p class="note">${tt(D.note)}</p><button class="btn add" type="button" data-add="${k}">${t('add')} ${tt(D.add)}</button>`}
 let openSet=new Set(['s1','s2','s3','s4']);
 function renderForm(){$('#form').innerHTML=SEC.map(s=>`<details class="sec" data-s="${s.id}" ${openSet.has(s.id)?'open':''}><summary>${esc(tt(s.t))}</summary>${s.rows?rowsHTML(s.rows):''}<div class="grid">${s.f.map(fieldHTML).join('')}</div></details>`).join('')}
 
@@ -386,7 +410,8 @@ const r=k=>tt(R[k]);
 let last;
 function out(){const c=calc(),F=c.fed,C=c.ca;last=c;
  const box=(id,v)=>{const b=$('#b'+id);b.className=v>=0?'pos':'neg';$('#v'+id).textContent=money(Math.abs(v));$('#s'+id).textContent=v>=0?t('refund'):t('owe')};
- box('F',F.ref);box('C',C.ref);const T=F.ref+C.ref;$('#vT').textContent=(T<0?t('owe')+' ':'')+money(Math.abs(T));
+ box('F',F.ref);box('C',C.ref);
+ const mb=(id,v)=>{$('#m'+id).className=v>=0?'ok':'no';$('#m'+id+'v').textContent=(v<0?'−':'')+money(Math.abs(v))};mb('F',F.ref);mb('C',C.ref);const T=F.ref+C.ref;$('#vT').textContent=(T<0?t('owe')+' ':'')+money(Math.abs(T));
  $('#rClient').textContent=S.f.client||t('client');$('#rFs').textContent=tt(L.fsN[S.f.fs]);
  const row=(k,v,cls='')=>v||cls==='sum'?`<tr class="${cls}"><td>${r(k)}</td><td>${cls==='cr'?'−':''}${money(v)}</td></tr>`:'';
  $('#bd').innerHTML=`<h3>${r('hf')}</h3><table>${row('wg',F.wages)}${row('sc',F.scTot)}${row('ss',F.ssTax)}${row('adj',F.adj)}${row('agi',F.AGI,'sum')}${row(F.useItem?'itm':'std',F.ded)}${row('obb',F.obb)}${row('qbi',F.qbiD)}${row('ti',F.TI,'sum')}${row('tx',F.tax)}${row('dc',F.dcU,'cr')}${row('ao',F.aoU,'cr')}${row('ll',F.llU,'cr')}${row('sv',F.svU,'cr')}${row('ctc',F.ctcU,'cr')}${row('oc',F.ocU,'cr')}${row('se',F.seTax)}${row('am',F.addMed)}${row('ni',F.niit)}${row('ot',F.oth)}${row('tt',F.totTax,'sum')}${row('py',F.pay)}${row('ei',F.eitc,'cr')}${row('ac',F.actc,'cr')}${row('ar',F.aotcRef,'cr')}</table>
@@ -428,7 +453,7 @@ const AS=[
 function setLang(l){LG=l;try{localStorage.setItem(KEY+'-lang',l)}catch(e){}document.documentElement.lang=l;
  $('#lEN').classList.toggle('on',l==='en');$('#lES').classList.toggle('on',l==='es');
  for(const k of['h1','sub'])$('#'+k).textContent=t(k);$('#bSample').textContent=t('sample');$('#bClear').textContent=t('clear');$('#bCopy').textContent=t('copy');$('#bQuote').textContent=QV?t('pview'):t('quote');
- $('#kF').textContent=t('fed');$('#kC').textContent=t('ca');$('#kT').textContent=t('comb');$('#aH').textContent=t('aH');
+ $('#kF').textContent=t('fed');$('#kC').textContent=t('ca');$('#kT').textContent=t('comb');$('#aH').textContent=t('aH');$('#mFk').textContent=t('fed');$('#mCk').textContent=t('ca');$('#mTop').textContent=t('seeTot');$('#detS').textContent=t('full');
  $('#aL').innerHTML=AS.map(a=>`<li>${esc(tt(a))}</li>`).join('');document.title=t('h1');renderForm();out()}
 
 /* ---------- events ---------- */
@@ -444,12 +469,15 @@ form.addEventListener('toggle',e=>{const d=e.target;if(d.dataset&&d.dataset.s){d
 $('#lEN').addEventListener('click',()=>setLang('en'));$('#lES').addEventListener('click',()=>setLang('es'));
 $('#bSample').addEventListener('click',()=>{S=SAMPLE();save();renderForm();out()});
 $('#bClear').addEventListener('click',()=>{S=blank();save();openSet=new Set(['s1','s2','s3']);renderForm();out()});
-$('#bQuote').addEventListener('click',()=>{QV=!QV;$('#bQuote').textContent=QV?t('pview'):t('quote');out()});
+$('#bQuote').addEventListener('click',()=>{QV=!QV;if(QV)$('#det').open=true;$('#bQuote').textContent=QV?t('pview'):t('quote');out()});
 $('#bCopy').addEventListener('click',async()=>{const c=last;if(QV){try{await navigator.clipboard.writeText(quoteText(c));$('#msg').textContent=t('copied')}catch(e){$('#msg').textContent=t('copyFail')}return}const lines=[`${S.f.client||t('client')} — ${tt(L.fsN[S.f.fs])} — 2026`,
  `${t('fed')}: ${c.fed.ref>=0?t('refund'):t('owe')} ${money(Math.abs(c.fed.ref))} (AGI ${money(c.fed.AGI)}, ${r('tt')} ${money(c.fed.totTax)})`,
  `${t('ca')}: ${c.ca.ref>=0?t('refund'):t('owe')} ${money(Math.abs(c.ca.ref))} (${r('cnt')} ${money(c.ca.crem)})`,
  `${t('comb')}: ${money(c.fed.ref+c.ca.ref)}`,...c.warn.map(w=>'• '+tt(w))];
  try{await navigator.clipboard.writeText(lines.join('\n'));$('#msg').textContent=t('copied')}catch(e){$('#msg').textContent=t('copyFail')}});
+$('#mTop').addEventListener('click',()=>{$('.card').scrollIntoView({behavior:'smooth',block:'start'})});
+try{if(window.matchMedia('(max-width:900px)').matches)$('#det').open=false}catch(e){}
+try{const io=new IntersectionObserver(es=>{for(const x of es)$('#mbar').classList.toggle('hide',x.isIntersecting)},{threshold:0.05});io.observe($('.big'))}catch(e){$('#mbar').classList.remove('hide')}
 setLang(LG);
 }
 </script>
